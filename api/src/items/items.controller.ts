@@ -1,22 +1,19 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ItemsService, ListItemsQuery } from './items.service';
-import { ItemRecord } from './data';
+import { ItemsService } from './items.service';
+import type { ListItemsResult } from './items.service';
+import { ListItemsQueryDto } from './dto/list-items.dto';
 
-@Controller()
+@Controller('items')
 export class ItemsController {
   constructor(private readonly itemsService: ItemsService) {}
 
-  @Get('/health')
-  health(): { status: string } {
-    return { status: 'ok' };
+  @Get()
+  list(@Query() query: ListItemsQueryDto): ListItemsResult {
+    return this.itemsService.list(query);
   }
 
-  @Get('/items')
-  getItems(@Query() query: ListItemsQuery): { data: ItemRecord[]; total: number } {
-    const data = this.itemsService.listItems(query);
-    return {
-      data,
-      total: data.length,
-    };
+  @Get('categories')
+  categories(): { data: string[] } {
+    return { data: this.itemsService.listCategories() };
   }
 }

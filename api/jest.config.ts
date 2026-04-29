@@ -3,12 +3,14 @@ import type { Config } from 'jest';
 const config: Config = {
   rootDir: '.',
   testEnvironment: 'node',
-  testRegex: '.*\\.spec\\.ts$',
+  testRegex: '.*\\.(spec|e2e-spec)\\.ts$',
+  roots: ['<rootDir>/src', '<rootDir>/test'],
   transform: {
     '^.+\\.(t|j)s$': [
       'ts-jest',
       {
         tsconfig: 'tsconfig.json',
+        diagnostics: { ignoreCodes: ['TS151002'] },
       },
     ],
   },

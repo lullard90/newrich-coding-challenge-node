@@ -1,61 +1,65 @@
 import { Injectable } from '@nestjs/common';
-import { ITEMS_DATA, ItemRecord } from './data';
+import { Item, ItemSortField } from './item.model';
+import { ItemsRepository } from './items.repository';
+import { ListItemsQueryDto, SortDirection } from './dto/list-items.dto';
 
-export type ListItemsQuery = {
-  active?: string;
-  search?: string;
-  category?: string;
-  sortBy?: string;
-  sortDirection?: string;
-};
+export interface ListItemsResult {
+  data: Item[];
+  total: number;
+}
 
 @Injectable()
 export class ItemsService {
-  private readonly items: ItemRecord[] = [...ITEMS_DATA];
+  constructor(private readonly repository: ItemsRepository) {}
 
-  listItems(query: ListItemsQuery): ItemRecord[] {
-    let results = [...this.items];
+  list(query: ListItemsQueryDto): ListItemsResult {
+    const filtered = this.applyFilters(this.repository.findAll(), query);
+    const sorted = this.applySort(filtered, query.sortBy ?? 'order', query.sortDirection ?? 'asc');
+    return { data: sorted, total: sorted.length };
+  }
 
-    // Intentionally permissive parsing to leave room for candidate improvements.
-    if (query.active !== undefined && query.active !== 'all') {
-      const activeValue = query.active === 'true';
-      results = results.filter((item) => item.active === activeValue);
+  listCategories(): string[] {
+    const categories = new Set(this.repository.findAll().map((item) => item.category));
+    return [...categories].sort((a, b) => a.localeCompare(b));
+  }
+
+  private applyFilters(items: Item[], query: ListItemsQueryDto): Item[] {
+    let result = items;
+
+    if (query.active && query.active !== 'all') {
+      const expected = query.active === 'true';
+      result = result.filter((item) => item.active === expected);
     }
 
     if (query.search) {
       const term = query.search.toLowerCase();
-      results = results.filter((item) => item.name.toLowerCase().includes(term));
+      result = result.filter((item) => item.name.toLowerCase().includes(term));
     }
 
     if (query.category) {
-      results = results.filter((item) => item.category === query.category);
+      const term = query.category.toLowerCase();
+      result = result.filter((item) => item.category.toLowerCase() === term);
     }
 
-    const sortBy = query.sortBy || 'order';
-    const sortDirection = query.sortDirection === 'desc' ? -1 : 1;
-
-    results.sort((a, b) => {
-      const left = this.getSortableValue(a, sortBy);
-      const right = this.getSortableValue(b, sortBy);
-
-      if (left < right) {
-        return -1 * sortDirection;
-      }
-      if (left > right) {
-        return 1 * sortDirection;
-      }
-      return 0;
-    });
-
-    return results;
+    return result;
   }
 
-  private getSortableValue(item: ItemRecord, sortBy: string): string | number | boolean {
-    const value = (item as unknown as Record<string, string | number | boolean>)[sortBy];
-    if (value === undefined) {
-      return item.order;
-    }
+  private applySort(items: Item[], sortBy: ItemSortField, direction: SortDirection): Item[] {
+    const factor = direction === 'desc' ? -1 : 1;
 
-    return value;
+    return [...items].sort((a, b) => {
+      const left = a[sortBy];
+      const right = b[sortBy];
+      return this.compare(left, right) * factor;
+    });
+  }
+
+  private compare(a: Item[ItemSortField], b: Item[ItemSortField]): number {
+    if (typeof a === 'string' && typeof b === 'string') {
+      return a.localeCompare(b);
+    }
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
   }
 }

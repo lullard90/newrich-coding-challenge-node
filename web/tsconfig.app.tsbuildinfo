@@ -1,0 +1,22 @@
+{
+	"root": [
+		"./src/app.test.tsx",
+		"./src/app.tsx",
+		"./src/main.tsx",
+		"./src/types.ts",
+		"./src/vite-env.d.ts",
+		"./src/api/client.ts",
+		"./src/components/filters.test.tsx",
+		"./src/components/filters.tsx",
+		"./src/components/itemrow.tsx",
+		"./src/components/itemstable.test.tsx",
+		"./src/components/itemstable.tsx",
+		"./src/components/sortableheader.test.tsx",
+		"./src/components/sortableheader.tsx",
+		"./src/hooks/usedebouncedvalue.ts",
+		"./src/hooks/useitems.ts",
+		"./src/test/fixtures.ts",
+		"./src/test/setup.ts"
+	],
+	"version": "5.9.3"
+}
